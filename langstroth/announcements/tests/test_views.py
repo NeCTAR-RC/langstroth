@@ -549,13 +549,20 @@ class CalendarTests(test.TestCase):
         self.scheduled.cancelled = True
         self.scheduled.save()
         cal = self._get_calendar()
-        event = self._event_by_title(cal, "Scheduled maintenance")
+        event = self._event_by_title(cal, "Cancelled: Scheduled maintenance")
         self.assertEqual(str(event['status']), 'CANCELLED')
+        self.assertEqual(str(event['transp']), 'TRANSPARENT')
 
     def test_event_url_is_absolute(self):
         cal = self._get_calendar()
         event = self._event_by_title(cal, "Scheduled maintenance")
         self.assertIn(self.scheduled.get_absolute_url(), str(event['url']))
+
+    def test_event_location_is_outage_url(self):
+        cal = self._get_calendar()
+        event = self._event_by_title(cal, "Scheduled maintenance")
+        self.assertEqual(str(event['location']), str(event['url']))
+        self.assertTrue(str(event['location']).startswith('http'))
 
     def test_outages_older_than_12_months_excluded(self):
         # Started just over a year ago: outside the feed window.

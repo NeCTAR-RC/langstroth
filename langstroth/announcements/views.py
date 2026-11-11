@@ -39,9 +39,9 @@ def outage_calendar(request):
     )
 
     for outage in outages:
+        url = request.build_absolute_uri(outage.get_absolute_url())
         event = Event()
         event.add('uid', f'outage-{outage.pk}@rc.nectar.org.au')
-        event.add('summary', outage.title)
         event.add('dtstart', outage.start)
         event.add('dtstamp', outage.modification_time)
         event.add('last-modified', outage.modification_time)
@@ -50,9 +50,15 @@ def outage_calendar(request):
         if dtend:
             event.add('dtend', dtend)
 
+        # Subscribed-calendar clients (Google, Outlook) largely ignore
+        # STATUS:CANCELLED in a feed and render the event as normal, so
+        # also flag the cancellation in the title and show it as free.
         if outage.cancelled:
+            event.add('summary', f'Cancelled: {outage.title}')
             event.add('status', 'CANCELLED')
+            event.add('transp', 'TRANSPARENT')
         else:
+            event.add('summary', outage.title)
             event.add('status', 'CONFIRMED')
 
         description = outage.description
@@ -62,10 +68,10 @@ def outage_calendar(request):
                 f'\n\n[{dt_str}] {update.status_display}: {update.content}'
             )
         event.add('description', description)
-        event.add(
-            'url',
-            request.build_absolute_uri(outage.get_absolute_url()),
-        )
+        event.add('url', url)
+        # Most clients don't display URL, but do render LOCATION (and
+        # usually make a link clickable there).
+        event.add('location', url)
         cal.add_component(event)
 
     response = HttpResponse(
